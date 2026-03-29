@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Add Author – Feminist Reading Room</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+
+    <h1>Add a New Author</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form action="/add_author" method="POST">
+      <label for="name">Author Name:</label>
+      <input type="text" id="name" name="name" class="input-name" value="{{ author.name if author else ''}}" required><br><br>
+
+      <label for="birth_date">Birthdate:</label>
+      <input type="date" id="birth_date" name="birth_date" value="{{ author.birth_date if author else ''}}" required><br><br>
+
+      <label for="date_of_death">Date of Death:</label>
+      <input type="date" id="date_of_death" name="date_of_death" value="{{ author.date_of_death if author else ''}}"><br><br>
+
+      <input type="submit" value="Add Author!">
+    </form>
+
+    <div class="nav-buttons">
+      <a href="{{ url_for('add_book') }}"><button type="button">Add New Book</button></a>
+      <a href="{{ url_for('home') }}"><button type="button">Go To Book Collection</button></a>
+    </div>
+
+  </body>
+</html>

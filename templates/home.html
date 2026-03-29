@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Feminist Reading Room</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <h1>The Feminist Reading Room</h1>
+    <h2>Classic feminist works and powerful voices</h2>
+
+    {% set filtered = request.args.get('search') %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form action="/" method="POST">
+      <label for="sort">Set Order:</label>
+      <select name="sort" id="sort" class="input-sort" required>
+        <option value="">--Select sorting option--</option>
+        {% for option in sort_options %}
+          <option value="{{ option['value'] }}">{{ option['label'] }}</option>
+        {% endfor %}
+      </select>
+      <input type="submit" value="Sort Books!">
+    </form>
+
+    <form action="/" method="POST">
+      <label for="search">Search:</label>
+      <input type="text" id="search" name="search" class="input-search"
+             placeholder="by Author or Title" required>
+      <input type="submit" value="Find Book(s)!">
+    </form>
+
+    <form action="/book/delete" method="POST">
+      <label for="delete_book">Delete Book:</label>
+      <select name="delete_book" id="delete_book" class="input-delete" required>
+        <option value="">--Select Book--</option>
+        {% for book in books_in_db %}
+          <option value="{{ book.book_id }}">{{ book.title }}</option>
+        {% endfor %}
+      </select>
+      <input type="submit" value="Remove Book!">
+    </form>
+
+    <div class="nav-buttons">
+      <a href="{{ url_for('add_book') }}"><button type="button">Add New Book</button></a>
+      <a href="{{ url_for('add_author') }}"><button type="button">Add New Author</button></a>
+      {% if filtered %}
+        <a href="{{ url_for('home') }}"><button type="button">Show All Books</button></a>
+      {% endif %}
+    </div>
+
+
+    <ol class="book-grid">
+      {% for book in books %}
+        <li>
+          <div class="book">
+            <div class="book-title">{{ book.title }}</div>
+            <div class="author">by {{ book.author.name }}</div>
+            <img class="book-cover"
+                 src="https://covers.openlibrary.org/b/isbn/{{ book.isbn }}-M.jpg?default=false&timeout=5s"
+                 alt="Cover of {{ book.title }}"
+                 onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/fallback_cover.png') }}';">
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+
+  </body>
+</html>

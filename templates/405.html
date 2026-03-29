@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>405 – Method Not Allowed | Feminist Reading Room</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <h1>The Feminist Reading Room</h1>
+    <h2>Classic feminist works and powerful voices</h2>
+
+    <div class="alert alert-danger">
+      <strong>405 – Method Not Allowed</strong><br>
+      This action cannot be performed directly via the browser address bar.
+      Please use the forms provided on the main page.
+    </div>
+
+    <div class="nav-buttons">
+      <a href="{{ url_for('home') }}"><button type="button">Go To Book Collection</button></a>
+    </div>
+  </body>
+</html>
