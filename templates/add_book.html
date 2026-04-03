@@ -11,49 +11,80 @@
     <h1>Add a New Book</h1>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ category }}">{{ message }}</div>
-      {% endfor %}
-    {% endif %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
     {% endwith %}
 
-    <form action="/add_book" method="POST" class="form-stacked">
+    <form action="{{ url_for('add_book') }}" method="POST" class="form-stacked">
 
       <label for="title">Book Title:</label>
-      <input type="text" id="title" name="title" value="{{ book.title if book else ''}}" required>
+      <input type="text" id="title" name="title" value="{{ book.title if book else '' }}"
+        class="{% if errors.get('title') %}is-invalid{% endif %}"
+        {% if errors.get('title') %}aria-invalid="true" aria-describedby="title-error"{% endif %} required>
+      {% if errors.get('title') %}
+        <div id="title-error" class="error-message">{{ errors.get('title') }}</div>
+      {% endif %}
 
       <label for="isbn">ISBN:</label>
-      <input type="text" id="isbn" name="isbn"
-             placeholder="ISBN-10 or ISBN-13 without hyphens!"
-             pattern="^[0-9]{10}$|^[0-9]{13}$"
-             value="{{ book.isbn if book else ''}}" required>
+      <input type="text" id="isbn" name="isbn" placeholder="ISBN-10 or ISBN-13" minlength="10" maxlength="17"
+        value="{{ book.isbn if book else '' }}" class="{% if errors.get('isbn') %}is-invalid{% endif %}"
+        {% if errors.get('isbn') %}aria-invalid="true" aria-describedby="isbn-error"{% endif %} required>
+      {% if errors.get('isbn') %}
+        <div id="isbn-error" class="error-message">{{ errors.get('isbn') }}</div>
+      {% endif %}
 
       <label for="publication_year">Publication Year:</label>
-      <input type="number" id="publication_year" name="publication_year"
-             min="1800" max="{{ current_year }}"
-             value="{{ book.publication_year if book else ''}}" required>
+      <input type="number" id="publication_year" name="publication_year" min="1800" max="{{ current_year }}"
+        value="{{ book.publication_year if book else '' }}" class="{% if errors.get('publication_year') %}is-invalid{% endif %}"
+        {% if errors.get('publication_year') %}aria-invalid="true" aria-describedby="publication-year-error"{% endif %} required>
+      {% if errors.get('publication_year') %}
+        <div id="publication-year-error" class="error-message">
+          {{ errors.get('publication_year') }}
+        </div>
+      {% endif %}
 
       <label for="author_id">Author:</label>
       <div class="author-row">
-        <select name="author_id" id="author_id" required>
+        <select name="author_id" id="author_id" class="{% if errors.get('author_id') %}is-invalid{% endif %}"
+          {% if errors.get('author_id') %}aria-invalid="true" aria-describedby="author-id-error"{% endif %}
+          required {% if not authors %}disabled{% endif %}>
           <option value="">--Choose Author--</option>
           {% for author in authors %}
-            <option value="{{ author.author_id }}">{{ author.name }}</option>
+            <option value="{{ author.author_id }}"
+              {% if book and book.author_id|string == author.author_id|string %}selected{% endif %}>
+              {{ author.name }}
+            </option>
           {% endfor %}
         </select>
-        <button type="button"
-                onclick="window.location.href='{{ url_for('add_author') }}'">
+
+        <button
+          type="button"
+          onclick="window.location.href='{{ url_for('add_author') }}'">
           Or Add New Author
         </button>
       </div>
 
-      <input type="submit" value="Add Book!">
+      {% if errors.get('author_id') %}
+        <div id="author-id-error" class="error-message">{{ errors.get('author_id') }}</div>
+      {% endif %}
+
+      {% if not authors %}
+        <div class="error-message">
+          No authors available. Please add an author first.
+        </div>
+      {% endif %}
+
+      <input type="submit" value="Add Book!" {% if not authors %}disabled{% endif %}>
 
     </form>
 
     <div class="nav-buttons">
-      <a href="{{ url_for('home') }}"><button type="button">Go To Book Collection</button></a>
+      <a href="{{ url_for('home') }}">
+        <button type="button">Go To Book Collection</button>
+      </a>
     </div>
 
   </body>

@@ -9,7 +9,6 @@ import os  # for absolute path for URI and to import SECRET_KEY from .env
 
 from dotenv import load_dotenv
 from flask import flash, Flask, redirect, render_template, request, url_for
-from sqlalchemy import or_, sql
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 from data_models import db, Author, Book
@@ -70,38 +69,46 @@ def home():
     search_term = request.args.get('search')
 
     if request.method == 'POST':
-        sort_option = request.form.get('sort')
-        search_term = request.form.get('search')
+        sort_option = request.form.get('sort') or None
+        search_term = request.form.get('search') or None
         return redirect(url_for('home', sort=sort_option, search=search_term))
 
     try:
-        books_in_db = Book.query
-        if books_in_db.count() == 0:
+        books_in_db = Book.query.all()
+    except SQLAlchemyError:
+        flash('Could not load books. Please try again.', 'danger')
+        books = []
+        books_in_db = []
+    else:
+        if len(books_in_db) == 0:
             flash('No books in the database yet. Start collecting!', 'warning')
         if sort_option:
             if sort_option == "no_sort":
                 books = books_in_db
             elif sort_option == "author_asc":
-                books = Book.query.join(Book.author).order_by(Author.name)
+                books = sorted(books_in_db, key=lambda book: book.author.name.lower())
+                # books = Book.query.join(Book.author).order_by(Author.name)
             elif sort_option == "author_desc":
-                books = Book.query.join(Book.author).order_by(Author.name.desc())
+                # books = Book.query.join(Book.author).order_by(Author.name.desc())
+                books = sorted(books_in_db, key=lambda book: book.author.name.lower(), reverse=True)
             elif sort_option == "title_asc":
-                books = Book.query.order_by(Book.title)
+                # books = Book.query.order_by(Book.title)
+                books = sorted(books_in_db, key=lambda book: book.title.lower())
             elif sort_option == "title_desc":
-                books = Book.query.order_by(Book.title.desc())
+                # books = Book.query.order_by(Book.title.desc())
+                books = sorted(books_in_db, key=lambda book: book.title.lower(), reverse=True)
         elif search_term:
-            books = Book.query.join(Book.author).filter(
-                or_(Book.title.like(f"%{search_term}%"), Author.name.like(f"%{search_term}%")))
-            if books.count() == 0:
+            search_term_lower = search_term.lower()
+            books = [
+                book for book in books_in_db
+                if search_term_lower in book.title.lower()
+                or search_term_lower in book.author.name.lower()]
+            if len(books) == 0:
                 flash('No matching books or authors found.', 'warning')
             else:
-                flash(f'{books.count()} book(s) found.', 'success')
+                flash(f'{len(books)} book(s) found.', 'success')
         else:
             books = books_in_db
-    except SQLAlchemyError:
-        flash('Could not load books. Please try again.', 'danger')
-        books = []
-        books_in_db = []
 
     return render_template('home.html',
                            books=books,
@@ -120,19 +127,52 @@ def add_author():
     :return: rendered template or redirect
     """
     if request.method == 'POST':
-        name = request.form['name']
-        birth_str = request.form['birth_date']
-        birth_date = datetime.strptime(birth_str, '%Y-%m-%d').date()
-        death_str = request.form.get('date_of_death')
-        if not death_str:
-            date_of_death = sql.null()
+        name = request.form.get('name', '').strip()
+        birth_str = request.form.get('birth_date', '').strip()
+        death_str = request.form.get('date_of_death', '').strip()
+
+        author_data = {
+            'name': name,
+            'birth_date': birth_str,
+            'date_of_death': death_str
+        }
+
+        errors = {}
+        birth_date = None
+        date_of_death = None
+
+        if not name:
+            errors['name'] = 'Name is required.'
+
+        if not birth_str:
+            errors['birth_date'] = 'Birth date is required.'
         else:
-            date_of_death = datetime.strptime(death_str, '%Y-%m-%d').date()
+            try:
+                birth_date = datetime.strptime(birth_str, '%Y-%m-%d').date()
+            except ValueError:
+                errors['birth_date'] = 'Birth date must be in format YYYY-MM-DD.'
+
+        if death_str:
+            try:
+                date_of_death = datetime.strptime(death_str, '%Y-%m-%d').date()
+            except ValueError:
+                errors['date_of_death'] = 'Date of death must be in format YYYY-MM-DD.'
+
+        if birth_date and date_of_death and date_of_death < birth_date:
+            errors['date_of_death'] = 'Date of death cannot be before birth date.'
+
+        if errors:
+            flash('Please correct the marked fields.', 'danger')
+            return render_template(
+                'add_author.html',
+                author=author_data,
+                errors=errors)
+
         author = Author(
             name=name,
             birth_date=birth_date,
-            date_of_death=date_of_death
-        )
+            date_of_death=date_of_death)
+
         try:
             db.session.add(author)
             db.session.commit()
@@ -140,10 +180,10 @@ def add_author():
             return redirect(url_for('add_author'))
         except SQLAlchemyError:
             db.session.rollback()
-            flash('Could not safe author. Please try again.', 'danger')
-            return render_template('add_author.html', author=request.form)
+            flash('Could not save author. Please try again.', 'danger')
+            return render_template('add_author.html', author=author_data, errors={})
 
-    return render_template('add_author.html')
+    return render_template('add_author.html', author={}, errors={})
 
 
 @app.route('/add_book', methods=['GET', 'POST'])
@@ -158,21 +198,68 @@ def add_book():
     :return: rendered template or redirect
     """
     try:
-        authors = Author.query
+        authors = Author.query.all()
     except SQLAlchemyError:
         flash('Could not load authors. Please try again.', 'danger')
         authors = []
+
+    author_ids = {author.author_id for author in authors}
     current_year = datetime.now().year
     if request.method == 'POST':
-        isbn = request.form['isbn']
-        title = request.form['title']
-        publication_year = request.form['publication_year']
-        author_id = request.form['author_id']
+        isbn = request.form.get('isbn', '').strip()
+        title = request.form.get('title', '').strip()
+        publication_year = request.form.get('publication_year', '').strip()
+        author_id = request.form.get('author_id', '').strip()
+
+        book_data = {
+            'isbn': isbn,
+            'title': title,
+            'publication_year': publication_year,
+            'author_id': author_id
+        }
+
+        errors = {}
+
+        if not title:
+            errors['title'] = 'Title is required.'
+
+        clean_isbn = isbn.upper().replace('-', '')
+        if not isbn:
+            errors['isbn'] = 'ISBN is required.'
+        elif not all(char.isdigit() or char == 'X' for char in clean_isbn):
+            errors['isbn'] = 'ISBN may only contain digits, X, and hyphens.'
+        elif len(clean_isbn) not in (10, 13):
+            errors['isbn'] = 'ISBN must contain 10 or 13 characters without hyphens.'
+
+        if not publication_year:
+            errors['publication_year'] = 'Publication year is required.'
+        elif not publication_year.isdigit():
+            errors['publication_year'] = 'Publication year must contain only digits.'
+        elif len(publication_year) != 4:
+            errors['publication_year'] = 'Publication year must consist of 4 digits.'
+        elif int(publication_year) < 1800 or int(publication_year) > current_year:
+            errors['publication_year'] = f'Publication year must be between 1800 and {current_year}.'
+
+        if not author_id:
+            errors['author_id'] = 'Please choose an author.'
+        elif not author_id.isdigit():
+            errors['author_id'] = 'Invalid author id.'
+        elif int(author_id) not in author_ids:
+            errors['author_id'] = 'Selected author does not exist.'
+
+        if errors:
+            flash('Please correct the marked fields.', 'danger')
+            return render_template('add_book.html',
+                                   book=book_data,
+                                   authors=authors,
+                                   current_year=current_year,
+                                   errors=errors)
+
         book = Book(
             isbn=isbn,
             title=title,
-            publication_year=publication_year,
-            author_id=author_id
+            publication_year=int(publication_year),
+            author_id=int(author_id)
         )
         try:
             db.session.add(book)
@@ -181,27 +268,30 @@ def add_book():
             return redirect(url_for('add_book'))
         except IntegrityError:
             db.session.rollback()
-            flash('ISBN already exists. Please use a different ISBN.', 'danger')
+            flash('PLease correct the marked fields.', 'danger')
             return render_template('add_book.html',
-                                   book=request.form,
+                                   book=book_data,
                                    authors=authors,
-                                   current_year=current_year)
+                                   current_year=current_year,
+                                   errors={'isbn': 'ISBN already exists.'})
         except SQLAlchemyError:
             db.session.rollback()
-            flash('Could not safe book. Please try again.', 'danger')
+            flash('Could not save book. Please try again.', 'danger')
             return render_template('add_book.html',
-                                   book=request.form,
+                                   book=book_data,
                                    authors=authors,
-                                   current_year=current_year)
+                                   current_year=current_year,
+                                   errors={})
 
-    return render_template('add_book.html', authors=authors, current_year=current_year)
+    return render_template('add_book.html',
+                           book={},
+                           authors=authors,
+                           current_year=current_year,
+                           errors={})
 
 
-@app.route('/book/delete', methods=['POST'])
-# ich habe mich hier bewusst für eine andere Route entschieden als /book/<int:book_id>/delete, da weiter
-# im Aufgabentext von EINEM "Buch löschen"-Button die Rede ist und ich es mit einem Button auch "sicherer" finde,
-# da man nicht aus Versehen auf einen Button klicken kann, der dann direkt das Buch löscht
-def delete_book():
+@app.route('/book/<int:book_id>/delete', methods=['POST'])
+def delete_book(book_id):
     """
     Delete book by ID and optionally author if no books remain.
     POST: Deletes book from database
@@ -210,9 +300,8 @@ def delete_book():
           Flash for both actions (success or error)
     :return: redirect to home
     """
-    book_id_to_delete = request.form['delete_book']
     try:
-        book = Book.query.get(book_id_to_delete)
+        book = Book.query.get_or_404(book_id)
         title_to_remove = book.title
         related_author = book.author.name
         author_id = book.author_id

@@ -6,17 +6,16 @@ Foreign Keys: book.author_id → author.id
 
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Column, Date, ForeignKey, Integer, String
 
 db = SQLAlchemy()
 
 
 class Author(db.Model):
     __tablename__ = 'authors'
-    author_id = Column(Integer, primary_key=True, autoincrement=True)
-    name = Column(String, nullable=False)
-    birth_date = Column(Date, nullable=False)
-    date_of_death = Column(Date, nullable=True)
+    author_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    name = db.Column(db.String(250), nullable=False)
+    birth_date = db.Column(db.Date, nullable=False)
+    date_of_death = db.Column(db.Date, nullable=True)
 
     def __repr__(self):
         return f"<Author(id={self.author_id}, name='{self.name}')>"
@@ -28,11 +27,11 @@ class Author(db.Model):
 
 class Book(db.Model):
     __tablename__ = 'books'
-    book_id = Column(Integer, primary_key=True, autoincrement=True)
-    isbn = Column(Integer, unique=True, nullable=False)
-    title = Column(String, nullable=False)
-    publication_year = Column(Integer, nullable=False)
-    author_id = Column(Integer, ForeignKey('authors.author_id'), nullable=False)
+    book_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    isbn = db.Column(db.String(17), unique=True, nullable=False)
+    title = db.Column(db.String(500), nullable=False)
+    publication_year = db.Column(db.Integer, nullable=False)
+    author_id = db.Column(db.Integer, db.ForeignKey('authors.author_id'), nullable=False)
     author = db.relationship('Author', backref='books')
 
     def __repr__(self):
@@ -40,7 +39,7 @@ class Book(db.Model):
 
     def __str__(self):
         author_name = self.author.name
-        return (f"Book: {self.title} by {author_name} (ISBN: {self.isbn})")
+        return f"Book: {self.title} by {author_name} (ISBN: {self.isbn})"
 
 
 

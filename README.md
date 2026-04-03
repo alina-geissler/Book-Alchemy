@@ -51,9 +51,10 @@ Linux / macOS: `python3 -m venv .venv`
 3. **Create database folder & file**  
 Create folder:  
 `mkdir data`  
-Create database file:  
-Windows: `type nul > data\library.sqlite`  
-Linux / macOS: `touch data/library.sqlite`  
+Create database file:   
+Windows PowerShell: `ni data\movies.db -fo`  
+Windows CMD: `type nul > data\movies.db`   
+Linux / macOS: `touch data/movies.db` 
 Edit `app.py` -> uncomment these lines ONCE:  
 `# with app.app_context():`  
 `#` &nbsp; `db.create_all()`  
@@ -74,12 +75,12 @@ Linux / macOS: `python3 app.py`
 
 ## :clipboard: Routes & Features
 
-| Route                      | Method   | Description                                         |
-|----------------------------|----------|-----------------------------------------------------|
-| `/`                        | GET/POST | Home: List books with sorting/search                |
-| `/add_author`              | GET/POST | Add new author with birth/death dates               |
-| `/add_book`                | GET/POST | Add book with ISBN validation + author selection    |
-| `/book/delete`             | POST     | Delete book (+ orphaned author cleanup)             |
+| Route                  | Method   | Description                                         |
+|------------------------|----------|-----------------------------------------------------|
+| `/`                    | GET/POST | Home: List books with sorting/search                |
+| `/add_author`          | GET/POST | Add new author with birth/death dates               |
+| `/add_book`            | GET/POST | Add book with ISBN validation + author selection    |
+| `/book/book_id/delete` | POST     | Delete book (+ orphaned author cleanup)             |
 
 ## :mag: Sorting Options
 
@@ -98,7 +99,6 @@ Linux / macOS: `python3 app.py`
 `python-dotenv` - loads SECRET_KEY from .env into environment variable  
 `flask` - Core web framework + routing  
 `flask-sqlalchemy` - Database ORM integration  
-`jinja2` - HTML templating engine  
-`sqlalchemy` - Core database toolkit  
+`jinja2` - HTML templating engine
 
 
