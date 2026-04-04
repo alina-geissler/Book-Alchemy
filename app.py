@@ -87,15 +87,11 @@ def home():
                 books = books_in_db
             elif sort_option == "author_asc":
                 books = sorted(books_in_db, key=lambda book: book.author.name.lower())
-                # books = Book.query.join(Book.author).order_by(Author.name)
             elif sort_option == "author_desc":
-                # books = Book.query.join(Book.author).order_by(Author.name.desc())
                 books = sorted(books_in_db, key=lambda book: book.author.name.lower(), reverse=True)
             elif sort_option == "title_asc":
-                # books = Book.query.order_by(Book.title)
                 books = sorted(books_in_db, key=lambda book: book.title.lower())
             elif sort_option == "title_desc":
-                # books = Book.query.order_by(Book.title.desc())
                 books = sorted(books_in_db, key=lambda book: book.title.lower(), reverse=True)
         elif search_term:
             search_term_lower = search_term.lower()
